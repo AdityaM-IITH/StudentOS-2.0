@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect } from 'react';
 import { Send, User, Lightbulb, Code2, Swords, MessageSquare, Sparkles, RotateCcw } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { useAuthStore } from '../store/useAuthStore';
+
 
 interface Message {
   role: 'user' | 'model';

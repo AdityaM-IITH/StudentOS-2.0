@@ -1,4 +1,6 @@
-# Unified Developer Portfolio & AI Coach
+# StudentOS 2.0 — Unified Developer Portfolio & AI Coach
+
+🔗 **Live Demo:** [https://student-os-2-0.vercel.app](https://student-os-2-0.vercel.app)
 
 A modern, full-stack web application that combines your coding stats from LeetCode, Codeforces, and GitHub into a single, beautiful dashboard. It features deep analytics, social leaderboards, dynamic achievements, and a context-aware AI coach powered by Groq.
 
@@ -57,8 +59,8 @@ Powered by **Groq (Llama 3.3 70B)** for lightning-fast, streaming responses.
 
 ### 1. Clone the repository
 \`\`\`bash
-git clone https://github.com/yourusername/sagar-homepage-v2.git
-cd sagar-homepage-v2
+git clone https://github.com/rajkumar0932/StudentOS-2.0.git
+cd StudentOS-2.0
 \`\`\`
 
 ### 2. Set up the Server

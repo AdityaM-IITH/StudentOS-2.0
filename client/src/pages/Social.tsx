@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useCallback } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import apiClient from '../api/client';
 import { useAuthStore } from '../store/useAuthStore';
@@ -31,6 +31,80 @@ const rarityColors = {
   rare: { bg: 'bg-blue-500/10', border: 'border-blue-500/30', text: 'text-blue-400', label: 'Rare' },
   epic: { bg: 'bg-purple-500/10', border: 'border-purple-500/30', text: 'text-purple-400', label: 'Epic' },
   legendary: { bg: 'bg-yellow-500/10', border: 'border-yellow-500/30', text: 'text-yellow-400', label: 'Legendary' },
+};
+
+const rarityGlowRGB: Record<string, string> = {
+  common: '148,163,184',
+  rare: '59,130,246',
+  epic: '168,85,247',
+  legendary: '234,179,8',
+};
+
+const GlowBadge = ({ badge, index }: { badge: any; index: number }) => {
+  const r = rarityColors[badge.rarity as keyof typeof rarityColors];
+  const rgb = rarityGlowRGB[badge.rarity] || '148,163,184';
+  const [hovered, setHovered] = useState(false);
+  const [pos, setPos] = useState({ x: 50, y: 50 });
+
+  const onMove = useCallback((e: React.MouseEvent<HTMLDivElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    setPos({
+      x: ((e.clientX - rect.left) / rect.width) * 100,
+      y: ((e.clientY - rect.top) / rect.height) * 100,
+    });
+  }, []);
+
+  return (
+    <motion.div
+      key={badge.id}
+      initial={{ opacity: 0, scale: 0.8, rotate: -3 }}
+      whileInView={{ opacity: badge.earned ? 1 : 0.35, scale: 1, rotate: 0 }}
+      viewport={{ once: true }}
+      transition={{ type: 'spring', stiffness: 150, delay: index * 0.03 }}
+      onMouseMove={badge.earned ? onMove : undefined}
+      onMouseEnter={() => setHovered(true)}
+      onMouseLeave={() => setHovered(false)}
+      className={`relative p-4 rounded-xl ${
+        badge.earned ? '' : 'bg-slate-950 border border-slate-800 grayscale'
+      } transition-all`}
+      style={badge.earned ? {
+        background: hovered
+          ? `radial-gradient(400px circle at ${pos.x}% ${pos.y}%, rgba(${rgb},0.15), rgba(15,23,42,1) 60%)`
+          : `rgba(15,23,42,1)`,
+        border: hovered
+          ? `1px solid rgba(${rgb},0.4)`
+          : `1px solid rgba(${rgb},0.2)`,
+        boxShadow: hovered
+          ? `0 0 20px rgba(${rgb},0.15), 0 0 40px rgba(${rgb},0.05)`
+          : `0 0 10px rgba(${rgb},0.06)`,
+        transition: 'border-color 0.4s ease, box-shadow 0.4s ease',
+      } : undefined}
+    >
+      <div className="flex items-start gap-3">
+        <span className="text-3xl leading-none">{badge.icon}</span>
+        <div className="flex-1 min-w-0">
+          <p className={`text-sm font-semibold ${badge.earned ? 'text-white' : 'text-slate-500'} truncate`}>
+            {badge.title}
+          </p>
+          <p className="text-[11px] text-slate-500 leading-tight mt-1">{badge.description}</p>
+        </div>
+      </div>
+      <span className={`absolute top-2.5 right-2.5 text-[8px] font-bold uppercase tracking-wider ${r.text}`}>
+        {r.label}
+      </span>
+      {badge.earned && (
+        <motion.div
+          initial={{ scale: 0 }}
+          whileInView={{ scale: 1 }}
+          viewport={{ once: true }}
+          transition={{ type: 'spring', delay: 0.5 + index * 0.03 }}
+          className="absolute top-1 right-1 w-5 h-5 bg-emerald-500 rounded-full flex items-center justify-center shadow-lg"
+        >
+          <Check className="w-3 h-3 text-white" />
+        </motion.div>
+      )}
+    </motion.div>
+  );
 };
 
 type Platform = 'all' | 'leetcode' | 'codeforces' | 'github';
@@ -381,58 +455,14 @@ export default function Social() {
           </div>
 
           {badgesLoading ? (
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 animate-pulse">
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4 animate-pulse">
               {[1, 2, 3, 4, 5, 6, 7, 8].map((i) => <div key={i} className="h-24 bg-slate-800 rounded-xl" />)}
             </div>
           ) : badges?.data?.badges ? (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 max-h-[600px] overflow-y-auto pr-1">
-              {badges.data.badges.map((badge: any, i: number) => {
-                const r = rarityColors[badge.rarity as keyof typeof rarityColors];
-                const glowMap: Record<string, string> = {
-                  common: '',
-                  rare: 'shadow-[0_0_15px_rgba(59,130,246,0.15)]',
-                  epic: 'shadow-[0_0_15px_rgba(168,85,247,0.2)]',
-                  legendary: 'shadow-[0_0_20px_rgba(234,179,8,0.25)]',
-                };
-                return (
-                  <motion.div
-                    key={badge.id}
-                    initial={{ opacity: 0, scale: 0.8, rotate: -3 }}
-                    whileInView={{ opacity: badge.earned ? 1 : 0.35, scale: 1, rotate: 0 }}
-                    viewport={{ once: true }}
-                    transition={{ type: 'spring', stiffness: 150, delay: i * 0.03 }}
-                    className={`relative p-4 rounded-xl border ${
-                      badge.earned
-                        ? `${r.bg} ${r.border} ${glowMap[badge.rarity] || ''}`
-                        : 'bg-slate-950 border-slate-800 grayscale'
-                    } transition-all hover:scale-[1.02]`}
-                  >
-                    <div className="flex items-start gap-3">
-                      <span className="text-3xl leading-none">{badge.icon}</span>
-                      <div className="flex-1 min-w-0">
-                        <p className={`text-sm font-semibold ${badge.earned ? 'text-white' : 'text-slate-500'} truncate`}>
-                          {badge.title}
-                        </p>
-                        <p className="text-[11px] text-slate-500 leading-tight mt-1">{badge.description}</p>
-                      </div>
-                    </div>
-                    <span className={`absolute top-2.5 right-2.5 text-[8px] font-bold uppercase tracking-wider ${r.text}`}>
-                      {r.label}
-                    </span>
-                    {badge.earned && (
-                      <motion.div
-                        initial={{ scale: 0 }}
-                        whileInView={{ scale: 1 }}
-                        viewport={{ once: true }}
-                        transition={{ type: 'spring', delay: 0.5 + i * 0.03 }}
-                        className="absolute -top-1.5 -right-1.5 w-5 h-5 bg-emerald-500 rounded-full flex items-center justify-center shadow-lg"
-                      >
-                        <Check className="w-3 h-3 text-white" />
-                      </motion.div>
-                    )}
-                  </motion.div>
-                );
-              })}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              {badges.data.badges.map((badge: any, i: number) => (
+                <GlowBadge key={badge.id} badge={badge} index={i} />
+              ))}
             </div>
           ) : null}
         </AnimCard>

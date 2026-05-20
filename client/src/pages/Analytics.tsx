@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import apiClient from '../api/client';
 import { useAuthStore } from '../store/useAuthStore';
@@ -6,7 +7,7 @@ import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
   Legend,
 } from 'recharts';
-import { motion } from 'framer-motion';
+import { motion, AnimatePresence } from 'framer-motion';
 import {
   BarChart3, Target, TrendingUp, TrendingDown, Minus,
   Trophy, Zap, Clock, Brain, Crosshair, Flame, Award,
@@ -47,6 +48,10 @@ export default function Analytics() {
   });
 
   const d = analytics?.data;
+
+  // Tab toggle states for compact chart layout
+  const [chartView, setChartView] = useState<'radar' | 'bar'>('radar');
+  const [activityView, setActivityView] = useState<'time' | 'prediction'>('time');
 
   if (isLoading) {
     return (
@@ -203,223 +208,280 @@ export default function Analytics() {
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
 
-        {/* ═══════════════ Radar Chart ═══════════════ */}
-        {d.radarData && d.radarData.length > 0 && (
+        {/* ═══════════════ Problem Distribution (Radar ↔ Bar Toggle) ═══════════════ */}
+        {(d.radarData?.length > 0 || d.tagBreakdown?.length > 0) && (
           <AnimCard delay={0} className="bg-slate-900 border border-slate-800 rounded-2xl p-6">
-            <div className="flex items-center gap-2 mb-4">
-              <Zap className="w-5 h-5 text-indigo-400" />
-              <h4 className="font-semibold text-white">Skill Balance (LeetCode)</h4>
-            </div>
-            <AnimatedChart className="h-72">
-              {(isVisible) => (
-                <ResponsiveContainer width="100%" height="100%">
-                  <RadarChart data={d.radarData}>
-                    <PolarGrid stroke="#334155" />
-                    <PolarAngleAxis dataKey="subject" tick={{ fill: '#94a3b8', fontSize: 12 }} />
-                    <PolarRadiusAxis tick={{ fill: '#475569', fontSize: 10 }} />
-                    <Radar
-                      name="LeetCode"
-                      dataKey="leetcode"
-                      stroke="#f59e0b"
-                      fill="#f59e0b"
-                      fillOpacity={isVisible ? 0.2 : 0}
-                      isAnimationActive={isVisible}
-                      animationBegin={0}
-                      animationDuration={1200}
-                      animationEasing="ease-out"
-                    />
-                  </RadarChart>
-                </ResponsiveContainer>
-              )}
-            </AnimatedChart>
-          </AnimCard>
-        )}
-
-        {/* ═══════════════ Tag Breakdown ═══════════════ */}
-        {d.tagBreakdown && d.tagBreakdown.length > 0 && (
-          <AnimCard delay={0.08} className="bg-slate-900 border border-slate-800 rounded-2xl p-6">
-            <div className="flex items-center gap-2 mb-4">
-              <BarChart3 className="w-5 h-5 text-yellow-400" />
-              <h4 className="font-semibold text-white">Problem Tag Breakdown</h4>
-            </div>
-            <AnimatedChart className="h-72">
-              {(isVisible) => (
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={d.tagBreakdown.slice(0, 12)} layout="vertical" margin={{ left: 80 }}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#334155" />
-                    <XAxis type="number" stroke="#64748b" fontSize={11} />
-                    <YAxis type="category" dataKey="tag" stroke="#64748b" fontSize={11} width={75} />
-                    <Tooltip
-                      contentStyle={{ background: '#1e293b', border: '1px solid #334155', borderRadius: '8px' }}
-                      labelStyle={{ color: '#fff' }}
-                    />
-                    <Bar
-                      dataKey="count"
-                      fill="#f59e0b"
-                      radius={[0, 4, 4, 0]}
-                      isAnimationActive={isVisible}
-                      animationBegin={0}
-                      animationDuration={1000}
-                      animationEasing="ease-out"
-                    />
-                  </BarChart>
-                </ResponsiveContainer>
-              )}
-            </AnimatedChart>
-          </AnimCard>
-        )}
-
-        {/* ═══════════════ Time of Day ═══════════════ */}
-        {d.timeOfDay && (
-          <AnimCard delay={0.1} className="bg-slate-900 border border-slate-800 rounded-2xl p-6">
             <div className="flex items-center justify-between mb-4">
               <div className="flex items-center gap-2">
-                <Clock className="w-5 h-5 text-cyan-400" />
-                <h4 className="font-semibold text-white">Productivity by Hour</h4>
+                <Zap className="w-5 h-5 text-indigo-400" />
+                <h4 className="font-semibold text-white">Problem Distribution</h4>
               </div>
-              {d.peakHour && (
-                <motion.span
-                  initial={{ opacity: 0, scale: 0.8 }}
-                  whileInView={{ opacity: 1, scale: 1 }}
-                  viewport={{ once: true }}
-                  transition={{ type: 'spring', delay: 0.5 }}
-                  className="bg-cyan-500/10 text-cyan-400 px-3 py-1 rounded-full text-xs"
+              <div className="flex bg-slate-950 rounded-lg p-0.5">
+                <button
+                  onClick={() => setChartView('radar')}
+                  className={`px-3 py-1.5 rounded-md text-xs font-medium transition-all ${
+                    chartView === 'radar' ? 'bg-slate-800 text-indigo-400' : 'text-slate-500 hover:text-slate-300'
+                  }`}
                 >
-                  Peak: {d.peakHour.label}
-                </motion.span>
-              )}
+                  Skill Balance
+                </button>
+                <button
+                  onClick={() => setChartView('bar')}
+                  className={`px-3 py-1.5 rounded-md text-xs font-medium transition-all ${
+                    chartView === 'bar' ? 'bg-slate-800 text-yellow-400' : 'text-slate-500 hover:text-slate-300'
+                  }`}
+                >
+                  Tag Breakdown
+                </button>
+              </div>
             </div>
-            <AnimatedChart className="h-72">
-              {(isVisible) => (
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={d.timeOfDay} margin={{ top: 5, right: 10, left: 0, bottom: 5 }}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#334155" />
-                    <XAxis
-                      dataKey="hour"
-                      stroke="#64748b"
-                      fontSize={10}
-                      tickFormatter={hourLabel}
-                      interval={2}
-                    />
-                    <YAxis stroke="#64748b" fontSize={11} />
-                    <Tooltip
-                      contentStyle={{ background: '#1e293b', border: '1px solid #334155', borderRadius: '8px' }}
-                      labelFormatter={(h) => hourLabel(h as number)}
-                    />
-                    <Legend />
-                    <Bar
-                      dataKey="leetcode"
-                      name="LeetCode"
-                      fill="#f59e0b"
-                      radius={[2, 2, 0, 0]}
-                      isAnimationActive={isVisible}
-                      animationBegin={0}
-                      animationDuration={800}
-                      animationEasing="ease-out"
-                    />
-                    <Bar
-                      dataKey="codeforces"
-                      name="Codeforces"
-                      fill="#3b82f6"
-                      radius={[2, 2, 0, 0]}
-                      isAnimationActive={isVisible}
-                      animationBegin={200}
-                      animationDuration={800}
-                      animationEasing="ease-out"
-                    />
-                  </BarChart>
-                </ResponsiveContainer>
+            <AnimatePresence mode="wait">
+              {chartView === 'radar' && d.radarData?.length > 0 ? (
+                <motion.div
+                  key="radar"
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -10 }}
+                  transition={{ duration: 0.25 }}
+                >
+                  <AnimatedChart className="h-72">
+                    {(isVisible) => (
+                      <ResponsiveContainer width="100%" height="100%">
+                        <RadarChart data={d.radarData}>
+                          <PolarGrid stroke="rgba(51,65,85,0.25)" />
+                          <PolarAngleAxis dataKey="subject" tick={{ fill: '#94a3b8', fontSize: 12 }} />
+                          <PolarRadiusAxis tick={{ fill: '#475569', fontSize: 10 }} />
+                          <Radar
+                            name="LeetCode"
+                            dataKey="leetcode"
+                            stroke="#f59e0b"
+                            fill="#f59e0b"
+                            fillOpacity={isVisible ? 0.2 : 0}
+                            isAnimationActive={isVisible}
+                            animationBegin={0}
+                            animationDuration={1200}
+                            animationEasing="ease-out"
+                          />
+                        </RadarChart>
+                      </ResponsiveContainer>
+                    )}
+                  </AnimatedChart>
+                </motion.div>
+              ) : chartView === 'bar' && d.tagBreakdown?.length > 0 ? (
+                <motion.div
+                  key="bar"
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -10 }}
+                  transition={{ duration: 0.25 }}
+                >
+                  <AnimatedChart className="h-72">
+                    {(isVisible) => (
+                      <ResponsiveContainer width="100%" height="100%">
+                        <BarChart data={d.tagBreakdown.slice(0, 12)} layout="vertical" margin={{ left: 80 }}>
+                          <CartesianGrid strokeDasharray="4 6" stroke="rgba(51,65,85,0.25)" />
+                          <XAxis type="number" stroke="#64748b" fontSize={11} />
+                          <YAxis type="category" dataKey="tag" stroke="#64748b" fontSize={11} width={75} />
+                          <Tooltip
+                            contentStyle={{ background: '#1e293b', border: '1px solid #334155', borderRadius: '8px' }}
+                            labelStyle={{ color: '#fff' }}
+                          />
+                          <Bar
+                            dataKey="count"
+                            fill="#f59e0b"
+                            radius={[0, 4, 4, 0]}
+                            isAnimationActive={isVisible}
+                            animationBegin={0}
+                            animationDuration={1000}
+                            animationEasing="ease-out"
+                          />
+                        </BarChart>
+                      </ResponsiveContainer>
+                    )}
+                  </AnimatedChart>
+                </motion.div>
+              ) : (
+                <p className="text-slate-500 text-sm text-center py-8">No data available for this view.</p>
               )}
-            </AnimatedChart>
+            </AnimatePresence>
           </AnimCard>
         )}
 
-        {/* ═══════════════ Rating Prediction ═══════════════ */}
-        <AnimCard delay={0.15} className={`bg-slate-900 border border-slate-800 rounded-2xl p-6 ${
-          // Span full width when only one platform prediction is showing
-          (!d.ratingPrediction?.codeforces?.prediction || !d.ratingPrediction?.leetcode?.prediction) ? 'lg:col-span-2' : ''
-        }`}>
-          <div className="flex items-center gap-2 mb-4">
-            <TrendingUp className="w-5 h-5 text-emerald-400" />
-            <h4 className="font-semibold text-white">Rating Prediction</h4>
-          </div>
-
-          <div className="space-y-6">
-            {/* CF Prediction */}
-            {d.ratingPrediction?.codeforces?.prediction && (
-              <div>
-                <div className="flex items-center gap-2 mb-3">
-                  <span className="text-blue-400 text-sm font-medium">Codeforces</span>
-                  {trendIcon(d.ratingPrediction.codeforces.prediction.trend)}
-                  <span className="text-xs text-slate-500">
-                    ({d.ratingPrediction.codeforces.prediction.ratePerContest >= 0 ? '+' : ''}
-                    {d.ratingPrediction.codeforces.prediction.ratePerContest}/contest)
+        {/* ═══════════════ Activity & Prediction (Time ↔ Prediction Toggle) ═══════════════ */}
+        {(d.timeOfDay || d.ratingPrediction) && (
+          <AnimCard delay={0.08} className="bg-slate-900 border border-slate-800 rounded-2xl p-6">
+            <div className="flex items-center justify-between mb-4">
+              <div className="flex items-center gap-2">
+                {activityView === 'time' ? (
+                  <Clock className="w-5 h-5 text-cyan-400" />
+                ) : (
+                  <TrendingUp className="w-5 h-5 text-emerald-400" />
+                )}
+                <h4 className="font-semibold text-white">
+                  {activityView === 'time' ? 'Productivity by Hour' : 'Rating Prediction'}
+                </h4>
+              </div>
+              <div className="flex items-center gap-2">
+                {activityView === 'time' && d.peakHour && (
+                  <span className="bg-cyan-500/10 text-cyan-400 px-3 py-1 rounded-full text-xs">
+                    Peak: {d.peakHour.label}
                   </span>
-                </div>
-                <div className="grid grid-cols-4 gap-3 text-center">
-                  {[
-                    { label: 'Current', value: d.ratingPrediction.codeforces.prediction.current, color: 'text-white' },
-                    { label: '30 days', value: d.ratingPrediction.codeforces.prediction.in30Days, color: 'text-blue-400' },
-                    { label: '60 days', value: d.ratingPrediction.codeforces.prediction.in60Days, color: 'text-blue-400' },
-                    { label: '90 days', value: d.ratingPrediction.codeforces.prediction.in90Days, color: 'text-blue-400' },
-                  ].map((item, i) => (
-                    <motion.div
-                      key={item.label}
-                      initial={{ opacity: 0, y: 20 }}
-                      whileInView={{ opacity: 1, y: 0 }}
-                      viewport={{ once: true }}
-                      transition={{ delay: 0.1 * i, duration: 0.4 }}
-                      className="bg-slate-950 rounded-lg p-3"
-                    >
-                      <p className="text-xs text-slate-400">{item.label}</p>
-                      <CountUp end={item.value} duration={1.2 + i * 0.3} className={`text-lg font-bold ${item.color}`} />
-                    </motion.div>
-                  ))}
+                )}
+                <div className="flex bg-slate-950 rounded-lg p-0.5">
+                  <button
+                    onClick={() => setActivityView('time')}
+                    className={`px-3 py-1.5 rounded-md text-xs font-medium transition-all ${
+                      activityView === 'time' ? 'bg-slate-800 text-cyan-400' : 'text-slate-500 hover:text-slate-300'
+                    }`}
+                  >
+                    Activity
+                  </button>
+                  <button
+                    onClick={() => setActivityView('prediction')}
+                    className={`px-3 py-1.5 rounded-md text-xs font-medium transition-all ${
+                      activityView === 'prediction' ? 'bg-slate-800 text-emerald-400' : 'text-slate-500 hover:text-slate-300'
+                    }`}
+                  >
+                    Prediction
+                  </button>
                 </div>
               </div>
-            )}
+            </div>
+            <AnimatePresence mode="wait">
+              {activityView === 'time' && d.timeOfDay ? (
+                <motion.div
+                  key="time"
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -10 }}
+                  transition={{ duration: 0.25 }}
+                >
+                  <AnimatedChart className="h-72">
+                    {(isVisible) => (
+                      <ResponsiveContainer width="100%" height="100%">
+                        <BarChart data={d.timeOfDay} margin={{ top: 5, right: 10, left: 0, bottom: 5 }}>
+                          <CartesianGrid strokeDasharray="4 6" stroke="rgba(51,65,85,0.25)" />
+                          <XAxis
+                            dataKey="hour"
+                            stroke="#64748b"
+                            fontSize={10}
+                            tickFormatter={hourLabel}
+                            interval={2}
+                          />
+                          <YAxis stroke="#64748b" fontSize={11} />
+                          <Tooltip
+                            contentStyle={{ background: '#1e293b', border: '1px solid #334155', borderRadius: '8px' }}
+                            labelFormatter={(h) => hourLabel(h as number)}
+                          />
+                          <Legend />
+                          <Bar
+                            dataKey="leetcode"
+                            name="LeetCode"
+                            fill="#f59e0b"
+                            radius={[2, 2, 0, 0]}
+                            isAnimationActive={isVisible}
+                            animationBegin={0}
+                            animationDuration={800}
+                            animationEasing="ease-out"
+                          />
+                          <Bar
+                            dataKey="codeforces"
+                            name="Codeforces"
+                            fill="#3b82f6"
+                            radius={[2, 2, 0, 0]}
+                            isAnimationActive={isVisible}
+                            animationBegin={200}
+                            animationDuration={800}
+                            animationEasing="ease-out"
+                          />
+                        </BarChart>
+                      </ResponsiveContainer>
+                    )}
+                  </AnimatedChart>
+                </motion.div>
+              ) : activityView === 'prediction' ? (
+                <motion.div
+                  key="prediction"
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -10 }}
+                  transition={{ duration: 0.25 }}
+                  className="space-y-6"
+                >
+                  {d.ratingPrediction?.codeforces?.prediction && (
+                    <div>
+                      <div className="flex items-center gap-2 mb-3">
+                        <span className="text-blue-400 text-sm font-medium">Codeforces</span>
+                        {trendIcon(d.ratingPrediction.codeforces.prediction.trend)}
+                        <span className="text-xs text-slate-500">
+                          ({d.ratingPrediction.codeforces.prediction.ratePerContest >= 0 ? '+' : ''}
+                          {d.ratingPrediction.codeforces.prediction.ratePerContest}/contest)
+                        </span>
+                      </div>
+                      <div className="grid grid-cols-4 gap-3 text-center">
+                        {[
+                          { label: 'Current', value: d.ratingPrediction.codeforces.prediction.current, color: 'text-white' },
+                          { label: '30 days', value: d.ratingPrediction.codeforces.prediction.in30Days, color: 'text-blue-400' },
+                          { label: '60 days', value: d.ratingPrediction.codeforces.prediction.in60Days, color: 'text-blue-400' },
+                          { label: '90 days', value: d.ratingPrediction.codeforces.prediction.in90Days, color: 'text-blue-400' },
+                        ].map((item, i) => (
+                          <motion.div
+                            key={item.label}
+                            initial={{ opacity: 0, y: 20 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            transition={{ delay: 0.1 * i, duration: 0.4 }}
+                            className="bg-slate-950 rounded-lg p-3"
+                          >
+                            <p className="text-xs text-slate-400">{item.label}</p>
+                            <CountUp end={item.value} duration={1.2 + i * 0.3} className={`text-lg font-bold ${item.color}`} />
+                          </motion.div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
 
-            {/* LC Prediction */}
-            {d.ratingPrediction?.leetcode?.prediction && (
-              <div>
-                <div className="flex items-center gap-2 mb-3">
-                  <span className="text-yellow-400 text-sm font-medium">LeetCode</span>
-                  {trendIcon(d.ratingPrediction.leetcode.prediction.trend)}
-                  <span className="text-xs text-slate-500">
-                    ({d.ratingPrediction.leetcode.prediction.ratePerContest >= 0 ? '+' : ''}
-                    {d.ratingPrediction.leetcode.prediction.ratePerContest}/contest)
-                  </span>
-                </div>
-                <div className="grid grid-cols-4 gap-3 text-center">
-                  {[
-                    { label: 'Current', value: d.ratingPrediction.leetcode.prediction.current, color: 'text-white' },
-                    { label: '30 days', value: d.ratingPrediction.leetcode.prediction.in30Days, color: 'text-yellow-400' },
-                    { label: '60 days', value: d.ratingPrediction.leetcode.prediction.in60Days, color: 'text-yellow-400' },
-                    { label: '90 days', value: d.ratingPrediction.leetcode.prediction.in90Days, color: 'text-yellow-400' },
-                  ].map((item, i) => (
-                    <motion.div
-                      key={item.label}
-                      initial={{ opacity: 0, y: 20 }}
-                      whileInView={{ opacity: 1, y: 0 }}
-                      viewport={{ once: true }}
-                      transition={{ delay: 0.1 * i, duration: 0.4 }}
-                      className="bg-slate-950 rounded-lg p-3"
-                    >
-                      <p className="text-xs text-slate-400">{item.label}</p>
-                      <CountUp end={item.value} duration={1.2 + i * 0.3} className={`text-lg font-bold ${item.color}`} />
-                    </motion.div>
-                  ))}
-                </div>
-              </div>
-            )}
+                  {d.ratingPrediction?.leetcode?.prediction && (
+                    <div>
+                      <div className="flex items-center gap-2 mb-3">
+                        <span className="text-yellow-400 text-sm font-medium">LeetCode</span>
+                        {trendIcon(d.ratingPrediction.leetcode.prediction.trend)}
+                        <span className="text-xs text-slate-500">
+                          ({d.ratingPrediction.leetcode.prediction.ratePerContest >= 0 ? '+' : ''}
+                          {d.ratingPrediction.leetcode.prediction.ratePerContest}/contest)
+                        </span>
+                      </div>
+                      <div className="grid grid-cols-4 gap-3 text-center">
+                        {[
+                          { label: 'Current', value: d.ratingPrediction.leetcode.prediction.current, color: 'text-white' },
+                          { label: '30 days', value: d.ratingPrediction.leetcode.prediction.in30Days, color: 'text-yellow-400' },
+                          { label: '60 days', value: d.ratingPrediction.leetcode.prediction.in60Days, color: 'text-yellow-400' },
+                          { label: '90 days', value: d.ratingPrediction.leetcode.prediction.in90Days, color: 'text-yellow-400' },
+                        ].map((item, i) => (
+                          <motion.div
+                            key={item.label}
+                            initial={{ opacity: 0, y: 20 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            transition={{ delay: 0.1 * i, duration: 0.4 }}
+                            className="bg-slate-950 rounded-lg p-3"
+                          >
+                            <p className="text-xs text-slate-400">{item.label}</p>
+                            <CountUp end={item.value} duration={1.2 + i * 0.3} className={`text-lg font-bold ${item.color}`} />
+                          </motion.div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
 
-            {!d.ratingPrediction?.codeforces?.prediction && !d.ratingPrediction?.leetcode?.prediction && (
-              <p className="text-slate-500 text-sm text-center py-4">
-                Need at least 3 contests to generate predictions.
-              </p>
-            )}
-          </div>
-        </AnimCard>
+                  {!d.ratingPrediction?.codeforces?.prediction && !d.ratingPrediction?.leetcode?.prediction && (
+                    <p className="text-slate-500 text-sm text-center py-4">
+                      Need at least 3 contests to generate predictions.
+                    </p>
+                  )}
+                </motion.div>
+              ) : null}
+            </AnimatePresence>
+          </AnimCard>
+        )}
       </div>
 
       {/* ═══════════════ Personal Bests ═══════════════ */}

@@ -94,8 +94,10 @@ export default function AIChat() {
   const [input, setInput] = useState('');
   const [isTyping, setIsTyping] = useState(false);
   const [activeMode, setActiveMode] = useState<Mode>('recommend');
+  const [userScrolledUp, setUserScrolledUp] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const chatContainerRef = useRef<HTMLDivElement>(null);
 
 
   const currentMode = modes.find((m) => m.key === activeMode)!;
@@ -105,8 +107,17 @@ export default function AIChat() {
   };
 
   useEffect(() => {
-    scrollToBottom();
+    if (!userScrolledUp) {
+      scrollToBottom();
+    }
   }, [messages, isTyping]);
+
+  const handleChatScroll = () => {
+    const el = chatContainerRef.current;
+    if (!el) return;
+    const isNearBottom = el.scrollTop + el.clientHeight >= el.scrollHeight - 80;
+    setUserScrolledUp(!isNearBottom);
+  };
 
   // Auto-resize textarea
   useEffect(() => {
@@ -238,7 +249,7 @@ export default function AIChat() {
 
       {/* Chat Area */}
       <div className="flex-1 flex flex-col min-h-0">
-        <div className="flex-1 overflow-y-auto p-6 space-y-4">
+        <div ref={chatContainerRef} onScroll={handleChatScroll} className="flex-1 overflow-y-auto p-6 space-y-4">
           {/* Empty State */}
           <AnimatePresence mode="wait">
             {messages.length === 0 && (
@@ -317,17 +328,37 @@ export default function AIChat() {
 
           {/* Typing Indicator */}
           {isTyping && messages.length > 0 && messages[messages.length - 1].parts[0].text === '' && (
-            <div className="flex gap-3 items-center">
+            <div className="flex gap-3 items-start">
               <div className={`w-8 h-8 rounded-lg ${currentMode.bg} flex items-center justify-center border`}>
                 <currentMode.icon className={`w-4 h-4 ${currentMode.color}`} />
               </div>
-              <div className="flex gap-1.5 px-4 py-3 bg-slate-800/80 rounded-2xl rounded-bl-sm border border-slate-700/50">
-                <span className="w-2 h-2 bg-slate-400 rounded-full animate-bounce" style={{ animationDelay: '0ms' }} />
-                <span className="w-2 h-2 bg-slate-400 rounded-full animate-bounce" style={{ animationDelay: '150ms' }} />
-                <span className="w-2 h-2 bg-slate-400 rounded-full animate-bounce" style={{ animationDelay: '300ms' }} />
+              <div className="bg-slate-800/80 rounded-2xl rounded-bl-sm border border-slate-700/50 px-4 py-3 space-y-2 min-w-[200px]">
+                <div className="h-3 bg-slate-700 rounded-full w-3/4 animate-pulse" />
+                <div className="h-3 bg-slate-700 rounded-full w-1/2 animate-pulse" style={{ animationDelay: '150ms' }} />
+                <div className="h-3 bg-slate-700 rounded-full w-2/3 animate-pulse" style={{ animationDelay: '300ms' }} />
               </div>
             </div>
           )}
+
+          {/* Scroll to bottom pill */}
+          <AnimatePresence>
+            {userScrolledUp && messages.length > 0 && (
+              <motion.div
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: 10 }}
+                style={{ position: 'sticky', bottom: 16, zIndex: 10 }}
+                className="flex justify-center"
+              >
+                <button
+                  onClick={() => { scrollToBottom(); setUserScrolledUp(false); }}
+                  className="bg-slate-800 border border-slate-700 rounded-full px-4 py-2 text-xs text-slate-300 hover:bg-slate-700 shadow-lg transition-all"
+                >
+                  ↓ Scroll to bottom
+                </button>
+              </motion.div>
+            )}
+          </AnimatePresence>
 
           <div ref={messagesEndRef} />
         </div>

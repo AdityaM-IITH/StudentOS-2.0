@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import apiClient from '../api/client';
 import { useAuthStore } from '../store/useAuthStore';
-import { motion } from 'framer-motion';
+import { motion, AnimatePresence } from 'framer-motion';
 import CountUp from '../components/CountUp';
 import {
   Users, UserPlus, Trash2, Crown, Award, Share2,
@@ -285,52 +285,71 @@ export default function Social() {
               {[1, 2, 3].map((i) => <div key={i} className="h-12 bg-slate-800 rounded-lg" />)}
             </div>
           ) : leaderboard?.data?.length > 0 ? (
-            <div className="space-y-2 max-h-[400px] overflow-y-auto pr-1">
-              {leaderboard.data.map((entry: any, index: number) => (
-                <motion.div
-                  key={entry._id}
-                  initial={{ opacity: 0, x: -20 }}
-                  whileInView={{ opacity: 1, x: 0 }}
-                  viewport={{ once: true }}
-                  transition={{ delay: index * 0.05 }}
-                  className={`flex items-center gap-3 p-3 rounded-lg ${
-                    entry.isYou
-                      ? 'bg-blue-500/10 border border-blue-500/20'
-                      : 'bg-slate-950 hover:bg-slate-800'
-                  } transition-colors`}
-                >
-                  {/* Rank */}
-                  <div className="w-8 text-center shrink-0">
-                    {index === 0 ? <span className="text-lg">🥇</span>
-                      : index === 1 ? <span className="text-lg">🥈</span>
-                      : index === 2 ? <span className="text-lg">🥉</span>
-                      : <span className="text-slate-500 text-sm font-mono">#{index + 1}</span>}
-                  </div>
+            <AnimatePresence mode="wait">
+              <motion.div
+                key={activePlatform}
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.2 }}
+                className="space-y-2 max-h-[400px] overflow-y-auto pr-1"
+              >
+                {leaderboard.data.map((entry: any, index: number) => (
+                  <motion.div
+                    key={entry._id}
+                    initial={{ opacity: 0, y: 20 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: index * 0.06, duration: 0.3 }}
+                    className={`flex items-center gap-3 p-3 rounded-lg ${
+                      entry.isYou
+                        ? 'bg-blue-500/10 border border-blue-500/20'
+                        : 'bg-slate-950 hover:bg-slate-800'
+                    } transition-colors`}
+                  >
+                    {/* Rank */}
+                    <div className="w-8 text-center shrink-0">
+                      {index === 0 ? (
+                        <div className="w-8 h-8 rounded-full bg-gradient-to-br from-yellow-300 via-yellow-500 to-amber-600 flex items-center justify-center shadow-lg ring-2 ring-yellow-400/30">
+                          <span className="text-xs font-bold text-yellow-950">1</span>
+                        </div>
+                      ) : index === 1 ? (
+                        <div className="w-8 h-8 rounded-full bg-gradient-to-br from-slate-200 via-slate-400 to-slate-500 flex items-center justify-center shadow-lg ring-2 ring-slate-300/30">
+                          <span className="text-xs font-bold text-slate-800">2</span>
+                        </div>
+                      ) : index === 2 ? (
+                        <div className="w-8 h-8 rounded-full bg-gradient-to-br from-amber-500 via-amber-700 to-amber-900 flex items-center justify-center shadow-lg ring-2 ring-amber-500/30">
+                          <span className="text-xs font-bold text-amber-100">3</span>
+                        </div>
+                      ) : (
+                        <span className="text-slate-500 text-sm font-mono">#{index + 1}</span>
+                      )}
+                    </div>
 
-                  {/* Name */}
-                  <div className="flex-1 min-w-0">
-                    <p className="text-sm font-medium text-white truncate">
-                      {entry.name} {entry.isYou && <span className="text-xs text-blue-400">(You)</span>}
-                    </p>
-                    <p className="text-[10px] text-slate-500 truncate">{getSubLabel(entry)}</p>
-                  </div>
+                    {/* Name */}
+                    <div className="flex-1 min-w-0">
+                      <p className="text-sm font-medium text-white truncate">
+                        {entry.name} {entry.isYou && <span className="text-xs text-blue-400">(You)</span>}
+                      </p>
+                      <p className="text-[10px] text-slate-500 truncate">{getSubLabel(entry)}</p>
+                    </div>
 
-                  {/* Stats */}
-                  <div className="flex items-center gap-3 shrink-0">
-                    {getColumns(entry)}
-                    {!entry.isYou && (
-                      <button
-                        onClick={() => removeFriendMutation.mutate(entry._id)}
-                        className="p-1.5 text-slate-600 hover:text-red-400 transition-colors"
-                        title="Remove friend"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
-                    )}
-                  </div>
-                </motion.div>
-              ))}
-            </div>
+                    {/* Stats */}
+                    <div className="flex items-center gap-3 shrink-0">
+                      {getColumns(entry)}
+                      {!entry.isYou && (
+                        <button
+                          onClick={() => removeFriendMutation.mutate(entry._id)}
+                          className="p-1.5 text-slate-600 hover:text-red-400 transition-colors"
+                          title="Remove friend"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      )}
+                    </div>
+                  </motion.div>
+                ))}
+              </motion.div>
+            </AnimatePresence>
           ) : (
             <p className="text-slate-500 text-sm text-center py-6">
               Add friends by their platform username to compare stats!

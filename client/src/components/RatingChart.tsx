@@ -1,4 +1,4 @@
-import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
+import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 
 interface ContestEntry {
   date: string;
@@ -47,29 +47,41 @@ export default function RatingChart({ data, platform, isVisible = true }: Props)
   return (
     <div className="w-full h-64">
       <ResponsiveContainer width="100%" height="100%">
-        <LineChart data={data} margin={{ top: 5, right: 20, left: 0, bottom: 5 }}>
-          <CartesianGrid strokeDasharray="3 3" stroke="#334155" />
+        <AreaChart data={data} margin={{ top: 5, right: 20, left: 0, bottom: 5 }}>
+          <defs>
+            <linearGradient id={`gradient-${platform}`} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor={color.stroke} stopOpacity={0.3} />
+              <stop offset="100%" stopColor={color.stroke} stopOpacity={0} />
+            </linearGradient>
+          </defs>
+          <CartesianGrid strokeDasharray="4 6" stroke="rgba(51,65,85,0.25)" />
           <XAxis
             dataKey="date"
             stroke="#64748b"
             fontSize={11}
             tickFormatter={(val) => val.slice(5)}
+            angle={-45}
+            textAnchor="end"
+            height={50}
+            interval={Math.max(0, Math.floor(data.length / 8))}
           />
           <YAxis stroke="#64748b" fontSize={11} />
           <Tooltip content={<CustomTooltip />} />
-          <Line
+          <Area
             type="monotone"
             dataKey="rating"
             stroke={color.stroke}
             strokeWidth={2}
-            dot={{ r: 3, fill: color.stroke }}
+            fill={`url(#gradient-${platform})`}
+            fillOpacity={1}
+            dot={{ r: 2, fill: color.stroke }}
             activeDot={{ r: 6 }}
             isAnimationActive={isVisible}
             animationBegin={0}
             animationDuration={1500}
             animationEasing="ease-out"
           />
-        </LineChart>
+        </AreaChart>
       </ResponsiveContainer>
     </div>
   );

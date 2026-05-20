@@ -10,6 +10,7 @@ import StreakTracker from '../components/StreakTracker';
 import ActivityFeed from '../components/ActivityFeed';
 import CountUp from '../components/CountUp';
 import AnimatedChart from '../components/AnimatedChart';
+import GlowCard from '../components/GlowCard';
 
 const fetchStats = async (endpoint: string) => {
   const { data } = await apiClient.get(endpoint);
@@ -231,7 +232,7 @@ export default function Dashboard() {
           <div className={`grid ${cpGridCols} gap-6 mb-8`}>
             {/* LeetCode Card */}
             {user?.leetcodeUsername && (
-              <AnimCard delay={0} className="bg-slate-900 border border-slate-800 rounded-2xl p-6">
+              <GlowCard platform="leetcode" delay={0}>
                 <div className="flex items-center gap-2 mb-4">
                   <span className="text-yellow-500 text-lg">⚡</span>
                   <h4 className="font-semibold text-white">LeetCode</h4>
@@ -264,12 +265,12 @@ export default function Dashboard() {
                     )}
                   </div>
                 ) : <p className="text-slate-500 text-sm">Could not load LeetCode stats.</p>}
-              </AnimCard>
+              </GlowCard>
             )}
 
             {/* Codeforces Card */}
             {user?.codeforcesUsername && (
-              <AnimCard delay={0.1} className="bg-slate-900 border border-slate-800 rounded-2xl p-6">
+              <GlowCard platform="codeforces" delay={0.1}>
                 <div className="flex items-center gap-2 mb-4">
                   <span className="text-blue-500 text-lg">🏆</span>
                   <h4 className="font-semibold text-white">Codeforces</h4>
@@ -299,14 +300,14 @@ export default function Dashboard() {
                     </div>
                   </div>
                 ) : <p className="text-slate-500 text-sm">Could not load Codeforces stats.</p>}
-              </AnimCard>
+              </GlowCard>
             )}
           </div>
 
           {/* Contest Rating Charts */}
           <div className={`grid ${cpGridCols} gap-6 mb-8`}>
             {user?.leetcodeUsername && (
-              <AnimCard delay={0} className="bg-slate-900 border border-slate-800 rounded-2xl p-6">
+              <GlowCard platform="leetcode" delay={0}>
                 <div className="flex items-center gap-2 mb-4">
                   <TrendingUp className="w-5 h-5 text-yellow-500" />
                   <h4 className="font-semibold text-white">LeetCode Contest Rating</h4>
@@ -316,11 +317,11 @@ export default function Dashboard() {
                     <RatingChart data={lcContest?.data || []} platform="leetcode" isVisible={isVisible} />
                   )}
                 </AnimatedChart>
-              </AnimCard>
+              </GlowCard>
             )}
 
             {user?.codeforcesUsername && (
-              <AnimCard delay={0.1} className="bg-slate-900 border border-slate-800 rounded-2xl p-6">
+              <GlowCard platform="codeforces" delay={0.1}>
                 <div className="flex items-center gap-2 mb-4">
                   <TrendingUp className="w-5 h-5 text-blue-500" />
                   <h4 className="font-semibold text-white">Codeforces Contest Rating</h4>
@@ -330,30 +331,30 @@ export default function Dashboard() {
                     <RatingChart data={cfContest?.data || []} platform="codeforces" isVisible={isVisible} />
                   )}
                 </AnimatedChart>
-              </AnimCard>
+              </GlowCard>
             )}
           </div>
 
           {/* Heatmaps */}
           <div className="grid grid-cols-1 gap-6">
             {user?.leetcodeUsername && (
-              <AnimCard delay={0} className="bg-slate-900 border border-slate-800 rounded-2xl p-6">
+              <GlowCard platform="leetcode" delay={0}>
                 <div className="flex items-center gap-2 mb-4">
                   <CalendarDays className="w-5 h-5 text-yellow-500" />
                   <h4 className="font-semibold text-white">LeetCode Submission Activity</h4>
                 </div>
                 <Heatmap data={lcHeatmap?.data || {}} platform="leetcode" />
-              </AnimCard>
+              </GlowCard>
             )}
 
             {user?.codeforcesUsername && (
-              <AnimCard delay={0.1} className="bg-slate-900 border border-slate-800 rounded-2xl p-6">
+              <GlowCard platform="codeforces" delay={0.1}>
                 <div className="flex items-center gap-2 mb-4">
                   <CalendarDays className="w-5 h-5 text-blue-500" />
                   <h4 className="font-semibold text-white">Codeforces Submission Activity</h4>
                 </div>
                 <Heatmap data={cfHeatmap?.data || {}} platform="codeforces" />
-              </AnimCard>
+              </GlowCard>
             )}
           </div>
         </section>
@@ -374,7 +375,7 @@ export default function Dashboard() {
           </motion.div>
 
           {/* GitHub Stats Card */}
-          <AnimCard delay={0} className="bg-slate-900 border border-slate-800 rounded-2xl p-6 mb-6">
+          <GlowCard platform="github" delay={0} className="mb-6">
             <div className="flex items-center gap-2 mb-4">
               <span className="text-emerald-500 text-lg">🐙</span>
               <h4 className="font-semibold text-white">GitHub</h4>
@@ -439,16 +440,16 @@ export default function Dashboard() {
                 )}
               </div>
             ) : <p className="text-slate-500 text-sm">Could not load GitHub stats.</p>}
-          </AnimCard>
+          </GlowCard>
 
           {/* GitHub Contribution Heatmap */}
-          <AnimCard delay={0.1} className="bg-slate-900 border border-slate-800 rounded-2xl p-6">
+          <GlowCard platform="github" delay={0.1}>
             <div className="flex items-center gap-2 mb-4">
               <CalendarDays className="w-5 h-5 text-emerald-500" />
               <h4 className="font-semibold text-white">GitHub Contribution Activity</h4>
             </div>
             <Heatmap data={ghHeatmap?.data || {}} platform="github" />
-          </AnimCard>
+          </GlowCard>
         </section>
       )}
 

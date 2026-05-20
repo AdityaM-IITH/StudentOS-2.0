@@ -35,6 +35,10 @@ export default function Dashboard() {
   const hasCP = user?.leetcodeUsername || user?.codeforcesUsername;
   const hasGithub = user?.githubUsername;
 
+  // Count how many CP platforms are active to dynamically size the grid
+  const cpCount = (user?.leetcodeUsername ? 1 : 0) + (user?.codeforcesUsername ? 1 : 0);
+  const cpGridCols = cpCount === 1 ? 'grid-cols-1 max-w-2xl mx-auto' : 'grid-cols-1 lg:grid-cols-2';
+
   // ─── Stats Queries ─────────────────────────────────
   const { data: lcStats, isLoading: lcLoading } = useQuery({
     queryKey: ['stats', 'leetcode', user?.leetcodeUsername],
@@ -224,7 +228,7 @@ export default function Dashboard() {
           </motion.div>
 
           {/* Stats Cards */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+          <div className={`grid ${cpGridCols} gap-6 mb-8`}>
             {/* LeetCode Card */}
             {user?.leetcodeUsername && (
               <AnimCard delay={0} className="bg-slate-900 border border-slate-800 rounded-2xl p-6">
@@ -300,7 +304,7 @@ export default function Dashboard() {
           </div>
 
           {/* Contest Rating Charts */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+          <div className={`grid ${cpGridCols} gap-6 mb-8`}>
             {user?.leetcodeUsername && (
               <AnimCard delay={0} className="bg-slate-900 border border-slate-800 rounded-2xl p-6">
                 <div className="flex items-center gap-2 mb-4">

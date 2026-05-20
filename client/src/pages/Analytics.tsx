@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useCallback } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import apiClient from '../api/client';
 import { useAuthStore } from '../store/useAuthStore';
@@ -20,18 +20,48 @@ const fetchAnalytics = async (endpoint: string) => {
   return data;
 };
 
-// Card wrapper with viewport animation
-const AnimCard = ({ children, delay = 0, className = '' }: { children: React.ReactNode; delay?: number; className?: string }) => (
-  <motion.div
-    initial={{ opacity: 0, y: 30, scale: 0.97 }}
-    whileInView={{ opacity: 1, y: 0, scale: 1 }}
-    viewport={{ once: true, margin: '-60px' }}
-    transition={{ duration: 0.5, delay, ease: 'easeOut' }}
-    className={className}
-  >
-    {children}
-  </motion.div>
-);
+// Glow-enabled card wrapper with cursor-tracking radial gradient
+const GlowSection = ({ children, delay = 0, className = '', rgb = '148,163,184' }: {
+  children: React.ReactNode; delay?: number; className?: string; rgb?: string;
+}) => {
+  const [hovered, setHovered] = useState(false);
+  const [pos, setPos] = useState({ x: 50, y: 50 });
+
+  const onMove = useCallback((e: React.MouseEvent<HTMLDivElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    setPos({
+      x: ((e.clientX - rect.left) / rect.width) * 100,
+      y: ((e.clientY - rect.top) / rect.height) * 100,
+    });
+  }, []);
+
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 30, scale: 0.97 }}
+      whileInView={{ opacity: 1, y: 0, scale: 1 }}
+      viewport={{ once: true, margin: '-60px' }}
+      transition={{ duration: 0.5, delay, ease: 'easeOut' }}
+      onMouseMove={onMove}
+      onMouseEnter={() => setHovered(true)}
+      onMouseLeave={() => setHovered(false)}
+      className={`relative overflow-hidden rounded-2xl p-6 ${className}`}
+      style={{
+        background: hovered
+          ? `radial-gradient(700px circle at ${pos.x}% ${pos.y}%, rgba(${rgb},0.12), rgba(15,23,42,1) 50%)`
+          : '#0f172a',
+        border: hovered
+          ? `1px solid rgba(${rgb},0.35)`
+          : '1px solid rgb(30,41,59)',
+        boxShadow: hovered
+          ? `0 0 25px rgba(${rgb},0.1), 0 0 50px rgba(${rgb},0.04)`
+          : 'none',
+        transition: 'border-color 0.4s ease, box-shadow 0.4s ease',
+      }}
+    >
+      {children}
+    </motion.div>
+  );
+};
 
 export default function Analytics() {
   const user = useAuthStore((state) => state.user);
@@ -107,7 +137,7 @@ export default function Analytics() {
 
       {/* ═══════════════ Weekly Target ═══════════════ */}
       {d.weeklyTarget && (
-        <AnimCard className="mb-8 bg-gradient-to-r from-purple-500/10 via-indigo-500/10 to-blue-500/10 border border-purple-500/20 rounded-2xl p-6">
+        <GlowSection className="mb-8" rgb="139,92,246">
           <div className="flex items-center gap-2 mb-4">
             <motion.div
               initial={{ rotate: -45, scale: 0 }}
@@ -203,14 +233,14 @@ export default function Analytics() {
               </div>
             )}
           </motion.div>
-        </AnimCard>
+        </GlowSection>
       )}
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
 
         {/* ═══════════════ Problem Distribution (Radar ↔ Bar Toggle) ═══════════════ */}
         {(d.radarData?.length > 0 || d.tagBreakdown?.length > 0) && (
-          <AnimCard delay={0} className="bg-slate-900 border border-slate-800 rounded-2xl p-6">
+          <GlowSection delay={0} rgb="99,102,241">
             <div className="flex items-center justify-between mb-4">
               <div className="flex items-center gap-2">
                 <Zap className="w-5 h-5 text-indigo-400" />
@@ -304,12 +334,12 @@ export default function Analytics() {
                 <p className="text-slate-500 text-sm text-center py-8">No data available for this view.</p>
               )}
             </AnimatePresence>
-          </AnimCard>
+          </GlowSection>
         )}
 
         {/* ═══════════════ Activity & Prediction (Time ↔ Prediction Toggle) ═══════════════ */}
         {(d.timeOfDay || d.ratingPrediction) && (
-          <AnimCard delay={0.08} className="bg-slate-900 border border-slate-800 rounded-2xl p-6">
+          <GlowSection delay={0.08} rgb="6,182,212">
             <div className="flex items-center justify-between mb-4">
               <div className="flex items-center gap-2">
                 {activityView === 'time' ? (
@@ -480,13 +510,13 @@ export default function Analytics() {
                 </motion.div>
               ) : null}
             </AnimatePresence>
-          </AnimCard>
+          </GlowSection>
         )}
       </div>
 
       {/* ═══════════════ Personal Bests ═══════════════ */}
       {d.personalBests && Object.keys(d.personalBests).length > 0 && (
-        <AnimCard delay={0.05} className="mt-6 bg-slate-900 border border-slate-800 rounded-2xl p-6">
+        <GlowSection delay={0.05} className="mt-6" rgb="234,179,8">
           <div className="flex items-center gap-2 mb-4">
             <motion.div
               initial={{ rotate: -180, scale: 0 }}
@@ -542,7 +572,7 @@ export default function Analytics() {
               </motion.div>
             )}
           </div>
-        </AnimCard>
+        </GlowSection>
       )}
     </div>
   );

@@ -358,7 +358,7 @@ export default function Social() {
         </AnimCard>
 
         {/* ═══════════ Badges & Achievements ═══════════ */}
-        <AnimCard delay={0.1} className="bg-slate-900 border border-slate-800 rounded-2xl p-6">
+        <AnimCard delay={0.1} className="lg:col-span-2 bg-slate-900 border border-slate-800 rounded-2xl p-6">
           <div className="flex items-center justify-between mb-4">
             <div className="flex items-center gap-2">
               <Award className="w-5 h-5 text-yellow-400" />
@@ -381,36 +381,42 @@ export default function Social() {
           </div>
 
           {badgesLoading ? (
-            <div className="grid grid-cols-2 gap-3 animate-pulse">
-              {[1, 2, 3, 4, 5, 6].map((i) => <div key={i} className="h-20 bg-slate-800 rounded-xl" />)}
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 animate-pulse">
+              {[1, 2, 3, 4, 5, 6, 7, 8].map((i) => <div key={i} className="h-24 bg-slate-800 rounded-xl" />)}
             </div>
           ) : badges?.data?.badges ? (
-            <div className="grid grid-cols-2 gap-3 max-h-[480px] overflow-y-auto pr-1">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 max-h-[600px] overflow-y-auto pr-1">
               {badges.data.badges.map((badge: any, i: number) => {
                 const r = rarityColors[badge.rarity as keyof typeof rarityColors];
+                const glowMap: Record<string, string> = {
+                  common: '',
+                  rare: 'shadow-[0_0_15px_rgba(59,130,246,0.15)]',
+                  epic: 'shadow-[0_0_15px_rgba(168,85,247,0.2)]',
+                  legendary: 'shadow-[0_0_20px_rgba(234,179,8,0.25)]',
+                };
                 return (
                   <motion.div
                     key={badge.id}
                     initial={{ opacity: 0, scale: 0.8, rotate: -3 }}
-                    whileInView={{ opacity: badge.earned ? 1 : 0.4, scale: 1, rotate: 0 }}
+                    whileInView={{ opacity: badge.earned ? 1 : 0.35, scale: 1, rotate: 0 }}
                     viewport={{ once: true }}
-                    transition={{ type: 'spring', stiffness: 150, delay: i * 0.04 }}
-                    className={`relative p-3 rounded-xl border ${
+                    transition={{ type: 'spring', stiffness: 150, delay: i * 0.03 }}
+                    className={`relative p-4 rounded-xl border ${
                       badge.earned
-                        ? `${r.bg} ${r.border}`
+                        ? `${r.bg} ${r.border} ${glowMap[badge.rarity] || ''}`
                         : 'bg-slate-950 border-slate-800 grayscale'
-                    } transition-all`}
+                    } transition-all hover:scale-[1.02]`}
                   >
-                    <div className="flex items-start gap-2">
-                      <span className="text-2xl">{badge.icon}</span>
+                    <div className="flex items-start gap-3">
+                      <span className="text-3xl leading-none">{badge.icon}</span>
                       <div className="flex-1 min-w-0">
-                        <p className={`text-xs font-semibold ${badge.earned ? 'text-white' : 'text-slate-500'} truncate`}>
+                        <p className={`text-sm font-semibold ${badge.earned ? 'text-white' : 'text-slate-500'} truncate`}>
                           {badge.title}
                         </p>
-                        <p className="text-[10px] text-slate-500 leading-tight mt-0.5">{badge.description}</p>
+                        <p className="text-[11px] text-slate-500 leading-tight mt-1">{badge.description}</p>
                       </div>
                     </div>
-                    <span className={`absolute top-2 right-2 text-[8px] font-bold uppercase tracking-wider ${r.text}`}>
+                    <span className={`absolute top-2.5 right-2.5 text-[8px] font-bold uppercase tracking-wider ${r.text}`}>
                       {r.label}
                     </span>
                     {badge.earned && (
@@ -418,8 +424,8 @@ export default function Social() {
                         initial={{ scale: 0 }}
                         whileInView={{ scale: 1 }}
                         viewport={{ once: true }}
-                        transition={{ type: 'spring', delay: 0.5 + i * 0.04 }}
-                        className="absolute -top-1 -right-1 w-5 h-5 bg-emerald-500 rounded-full flex items-center justify-center"
+                        transition={{ type: 'spring', delay: 0.5 + i * 0.03 }}
+                        className="absolute -top-1.5 -right-1.5 w-5 h-5 bg-emerald-500 rounded-full flex items-center justify-center shadow-lg"
                       >
                         <Check className="w-3 h-3 text-white" />
                       </motion.div>

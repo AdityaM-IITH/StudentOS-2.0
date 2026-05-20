@@ -3,6 +3,7 @@ import { User } from '../models/User';
 import { PlatformStats } from '../models/PlatformStats';
 import { GitHubStats } from '../models/GitHubStats';
 import { redis } from '../cache/redis';
+import { fetchLeetCodeStats, fetchCodeforcesStats, fetchGitHubStats } from '../services/fetchStats';
 
 // ─── Compute Badges (using PEAK rating) ────────────────
 interface Badge {
@@ -14,24 +15,35 @@ interface Badge {
     earned: boolean;
 }
 
-const computeBadges = (lcSolved: number, cfPeakRating: number, cfSolved: number, cfBestRank: number, streakDays: number): Badge[] => {
+const computeBadges = (lcSolved: number, cfPeakRating: number, cfSolved: number, cfBestRank: number, streakDays: number, lcContestRating: number = 0, ghRepos: number = 0, ghStars: number = 0): Badge[] => {
     return [
-        // LC milestones
+        // LC solving milestones
         { id: 'lc-50', title: 'Getting Started', description: 'Solved 50 LeetCode problems', icon: '🌱', rarity: 'common', earned: lcSolved >= 50 },
         { id: 'lc-100', title: 'Century', description: 'Solved 100 LeetCode problems', icon: '💯', rarity: 'common', earned: lcSolved >= 100 },
         { id: 'lc-250', title: 'Problem Crusher', description: 'Solved 250 LeetCode problems', icon: '🔨', rarity: 'rare', earned: lcSolved >= 250 },
         { id: 'lc-500', title: 'Half Millennium', description: 'Solved 500 LeetCode problems', icon: '⚔️', rarity: 'epic', earned: lcSolved >= 500 },
         { id: 'lc-1000', title: 'LeetCode Legend', description: 'Solved 1000 LeetCode problems', icon: '👑', rarity: 'legendary', earned: lcSolved >= 1000 },
 
+        // LC Contest Rating milestones
+        { id: 'lc-knight', title: 'Knight', description: 'LeetCode contest rating 1800+', icon: '🛡️', rarity: 'rare', earned: lcContestRating >= 1800 },
+        { id: 'lc-guardian', title: 'Guardian', description: 'LeetCode contest rating 2000+', icon: '⚔️', rarity: 'epic', earned: lcContestRating >= 2000 },
+        { id: 'lc-sage', title: 'Sage', description: 'LeetCode contest rating 2200+', icon: '🔮', rarity: 'legendary', earned: lcContestRating >= 2200 },
+
         // CF milestones — uses PEAK (max) rating
         { id: 'cf-pupil', title: 'Pupil', description: 'Peak rating 1200+ on Codeforces', icon: '🟢', rarity: 'common', earned: cfPeakRating >= 1200 },
         { id: 'cf-specialist', title: 'Specialist', description: 'Peak rating 1400+ on Codeforces', icon: '🔵', rarity: 'rare', earned: cfPeakRating >= 1400 },
         { id: 'cf-expert', title: 'Expert', description: 'Peak rating 1600+ on Codeforces', icon: '🟣', rarity: 'epic', earned: cfPeakRating >= 1600 },
         { id: 'cf-master', title: 'Candidate Master', description: 'Peak rating 1900+ on Codeforces', icon: '🟠', rarity: 'legendary', earned: cfPeakRating >= 1900 },
+        { id: 'cf-master-full', title: 'Master', description: 'Peak rating 2100+ on Codeforces', icon: '🔶', rarity: 'legendary', earned: cfPeakRating >= 2100 },
+        { id: 'cf-grandmaster', title: 'Grandmaster', description: 'Peak rating 2400+ on Codeforces', icon: '🔴', rarity: 'legendary', earned: cfPeakRating >= 2400 },
 
         // Combined
         { id: 'total-200', title: 'Dual Wielder', description: 'Solved 200+ across LC + CF combined', icon: '⚡', rarity: 'rare', earned: (lcSolved + cfSolved) >= 200 },
         { id: 'total-1000', title: 'Problem Machine', description: 'Solved 1000+ across all platforms', icon: '🤖', rarity: 'legendary', earned: (lcSolved + cfSolved) >= 1000 },
+
+        // GitHub milestones
+        { id: 'gh-10repos', title: 'Builder', description: '10+ public repositories on GitHub', icon: '📦', rarity: 'common', earned: ghRepos >= 10 },
+        { id: 'gh-100stars', title: 'Stargazer', description: '100+ total GitHub stars', icon: '⭐', rarity: 'epic', earned: ghStars >= 100 },
 
         // Streak
         { id: 'streak-7', title: 'Week Warrior', description: '7-day coding streak', icon: '🔥', rarity: 'common', earned: streakDays >= 7 },
@@ -69,14 +81,32 @@ export const addFriend = async (req: Request, res: Response) => {
 
         // Search by platform username
         let query: any = {};
-        if (platform === 'leetcode') query = { leetcodeUsername: username };
-        else if (platform === 'codeforces') query = { codeforcesUsername: username };
-        else if (platform === 'github') query = { githubUsername: username };
+        let platformField: string;
+        if (platform === 'leetcode') { query = { leetcodeUsername: username }; platformField = 'leetcodeUsername'; }
+        else if (platform === 'codeforces') { query = { codeforcesUsername: username }; platformField = 'codeforcesUsername'; }
+        else if (platform === 'github') { query = { githubUsername: username }; platformField = 'githubUsername'; }
         else return res.status(400).json({ message: 'Invalid platform' });
 
-        const friend = await User.findOne(query);
+        let friend = await User.findOne(query);
+
+        // If not in our DB, verify on the actual platform and create shadow user
         if (!friend) {
-            return res.status(404).json({ message: `No user found with ${platform} username "${username}"` });
+            let platformData: any = null;
+            if (platform === 'leetcode') platformData = await fetchLeetCodeStats(username);
+            else if (platform === 'codeforces') platformData = await fetchCodeforcesStats(username);
+            else if (platform === 'github') platformData = await fetchGitHubStats(username);
+
+            if (!platformData) {
+                return res.status(404).json({ message: `Username "${username}" not found on ${platform}` });
+            }
+
+            // Create shadow user so they appear in leaderboard
+            friend = await User.create({
+                email: `${platform}_${username}_${Date.now()}@shadow.local`,
+                passwordHash: 'SHADOW_ACCOUNT',
+                name: username,
+                [platformField]: username,
+            });
         }
 
         if (friend._id.toString() === userId) {
@@ -202,10 +232,24 @@ export const getBadges = async (req: Request, res: Response) => {
         if (!user) return res.status(404).json({ message: 'User not found' });
 
         let lcSolved = 0, cfPeakRating = 0, cfSolved = 0, cfBestRank = Infinity;
+        let lcContestRating = 0;
 
         if (user.leetcodeUsername) {
             const lcData = await PlatformStats.findOne({ platform: 'leetcode', username: user.leetcodeUsername });
             lcSolved = lcData?.solvedCount || 0;
+
+            // Fetch LC contest rating
+            try {
+                const lcResp = await fetch('https://leetcode.com/graphql', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        query: `query { userContestRanking(username: "${user.leetcodeUsername}") { rating } }`,
+                    }),
+                });
+                const lcJson = await lcResp.json();
+                lcContestRating = Math.round(lcJson?.data?.userContestRanking?.rating || 0);
+            } catch {}
         }
 
         if (user.codeforcesUsername) {
@@ -230,6 +274,14 @@ export const getBadges = async (req: Request, res: Response) => {
             } catch {}
         }
 
+        // GitHub stats for badges
+        let ghRepos = 0, ghStars = 0;
+        if (user.githubUsername) {
+            const ghData = await GitHubStats.findOne({ username: user.githubUsername });
+            ghRepos = (ghData as any)?.publicRepos || 0;
+            ghStars = (ghData as any)?.totalStars || 0;
+        }
+
         // Get streak data
         let streakDays = 0;
         const streakKey = `streak:${user.leetcodeUsername || 'none'}:${user.codeforcesUsername || 'none'}:${user.githubUsername || 'none'}`;
@@ -239,7 +291,7 @@ export const getBadges = async (req: Request, res: Response) => {
             streakDays = streakData.currentStreak || 0;
         }
 
-        const badges = computeBadges(lcSolved, cfPeakRating, cfSolved, cfBestRank, streakDays);
+        const badges = computeBadges(lcSolved, cfPeakRating, cfSolved, cfBestRank, streakDays, lcContestRating, ghRepos, ghStars);
 
         return res.status(200).json({
             data: {
@@ -288,7 +340,7 @@ export const getPublicProfile = async (req: Request, res: Response) => {
             if (cfPeakRating === 0) cfPeakRating = (cfData as any)?.maxRating || 0;
         }
 
-        const badges = computeBadges(lcSolved, cfPeakRating, cfSolved, Infinity, 0)
+        const badges = computeBadges(lcSolved, cfPeakRating, cfSolved, Infinity, 0, 0, 0, 0)
             .filter((b) => b.earned);
 
         return res.status(200).json({

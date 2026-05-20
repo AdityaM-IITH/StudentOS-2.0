@@ -189,9 +189,11 @@ export const getLeaderboard = async (req: Request, res: Response) => {
                 return {
                     _id: u._id,
                     name: u.name,
+                    email: u.email || '',
                     leetcodeUsername: u.leetcodeUsername || '',
                     codeforcesUsername: u.codeforcesUsername || '',
                     githubUsername: u.githubUsername || '',
+                    isShadow: (u.email || '').endsWith('@shadow.local'),
                     lcSolved,
                     cfRating,
                     cfMaxRating,
@@ -217,6 +219,8 @@ export const getLeaderboard = async (req: Request, res: Response) => {
             filtered = leaderboard.filter(u => u.githubUsername);
             filtered.sort((a, b) => b.ghStars - a.ghStars);
         } else {
+            // "All" tab: only show real registered users, not shadow/single-platform users
+            filtered = leaderboard.filter(u => !u.isShadow);
             filtered.sort((a, b) => b.totalSolved - a.totalSolved);
         }
 

@@ -78,7 +78,22 @@ export const login = async (req: Request, res: Response) => {
         if (!user) {
             return res.status(401).json({ message: 'Invalid credentials' });
         }
-        const isMatch = await bcrypt.compare(password, user.passwordHash);
+
+        // Support both bcrypt hashed and legacy plain-text passwords
+        let isMatch = false;
+        if (user.passwordHash.startsWith('$2')) {
+            // Bcrypt hash — normal comparison
+            isMatch = await bcrypt.compare(password, user.passwordHash);
+        } else {
+            // Legacy plain-text password (pre-bcrypt migration)
+            isMatch = user.passwordHash === password;
+            if (isMatch) {
+                // Auto-upgrade to bcrypt
+                const salt = await bcrypt.genSalt(10);
+                user.passwordHash = await bcrypt.hash(password, salt);
+                await user.save();
+            }
+        }
         if (!isMatch) {
             return res.status(401).json({ message: 'Invalid credentials' });
         }

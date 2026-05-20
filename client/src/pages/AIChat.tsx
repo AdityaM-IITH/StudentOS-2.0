@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from 'react';
-import { Send, Bot, User, Lightbulb, Code2, Swords, MessageSquare, Sparkles, RotateCcw } from 'lucide-react';
+import { Send, User, Lightbulb, Code2, Swords, MessageSquare, Sparkles, RotateCcw } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useAuthStore } from '../store/useAuthStore';
 
@@ -82,7 +82,7 @@ const renderMessage = (text: string) => {
     .replace(/\n/g, '<br/>');
 
   // Handle code blocks
-  html = html.replace(/```(\w+)?<br\/>([\s\S]*?)```/g, (_, lang, code) => {
+  html = html.replace(/```(\w+)?<br\/>([\s\S]*?)```/g, (_, _lang, code) => {
     return `<pre class="bg-slate-950 border border-slate-700 rounded-lg p-3 my-2 overflow-x-auto text-sm"><code>${code.replace(/<br\/>/g, '\n')}</code></pre>`;
   });
 
@@ -96,7 +96,7 @@ export default function AIChat() {
   const [activeMode, setActiveMode] = useState<Mode>('recommend');
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
-  const user = useAuthStore((state) => state.user);
+  const _user = useAuthStore((state) => state.user);
 
   const currentMode = modes.find((m) => m.key === activeMode)!;
 

@@ -96,7 +96,7 @@ export default function AIChat() {
   const [activeMode, setActiveMode] = useState<Mode>('recommend');
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
-  const _user = useAuthStore((state) => state.user);
+
 
   const currentMode = modes.find((m) => m.key === activeMode)!;
 

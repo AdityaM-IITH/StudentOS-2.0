@@ -14,18 +14,6 @@ const fetchData = async (endpoint: string) => {
   return data;
 };
 
-const AnimCard = ({ children, delay = 0, className = '' }: { children: React.ReactNode; delay?: number; className?: string }) => (
-  <motion.div
-    initial={{ opacity: 0, y: 30, scale: 0.97 }}
-    whileInView={{ opacity: 1, y: 0, scale: 1 }}
-    viewport={{ once: true, margin: '-50px' }}
-    transition={{ duration: 0.5, delay, ease: 'easeOut' }}
-    className={className}
-  >
-    {children}
-  </motion.div>
-);
-
 // Cursor-tracking glow card
 const GlowSection = ({ children, delay = 0, className = '', rgb = '148,163,184' }: {
   children: React.ReactNode; delay?: number; className?: string; rgb?: string;

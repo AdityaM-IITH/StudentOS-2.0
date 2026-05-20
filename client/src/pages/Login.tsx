@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuthStore } from '../store/useAuthStore';
 import apiClient from '../api/client';
@@ -11,9 +11,19 @@ export default function Login() {
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  const [hovered, setHovered] = useState(false);
+  const [pos, setPos] = useState({ x: 50, y: 50 });
   
   const login = useAuthStore((state) => state.login);
   const navigate = useNavigate();
+
+  const onMove = useCallback((e: React.MouseEvent<HTMLDivElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    setPos({
+      x: ((e.clientX - rect.left) / rect.width) * 100,
+      y: ((e.clientY - rect.top) / rect.height) * 100,
+    });
+  }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -36,9 +46,28 @@ export default function Login() {
     }
   };
 
+  const rgb = '59,130,246';
+
   return (
     <div className="min-h-screen flex items-center justify-center bg-slate-950 p-4">
-      <div className="w-full max-w-md bg-slate-900 rounded-2xl shadow-xl p-8 border border-slate-800">
+      <div
+        onMouseMove={onMove}
+        onMouseEnter={() => setHovered(true)}
+        onMouseLeave={() => setHovered(false)}
+        className="w-full max-w-md rounded-2xl shadow-xl p-8 overflow-hidden"
+        style={{
+          background: hovered
+            ? `radial-gradient(600px circle at ${pos.x}% ${pos.y}%, rgba(${rgb},0.1), rgba(15,23,42,1) 50%)`
+            : '#0f172a',
+          border: hovered
+            ? `1px solid rgba(${rgb},0.3)`
+            : '1px solid rgb(30,41,59)',
+          boxShadow: hovered
+            ? `0 0 30px rgba(${rgb},0.1), 0 0 60px rgba(${rgb},0.04)`
+            : 'none',
+          transition: 'border-color 0.4s ease, box-shadow 0.4s ease',
+        }}
+      >
         <div className="flex justify-center mb-8">
           <div className="p-3 bg-blue-500/10 rounded-full">
             {isLogin ? (

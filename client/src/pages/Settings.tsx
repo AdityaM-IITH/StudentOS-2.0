@@ -1,8 +1,49 @@
-import { useState } from 'react';
+import { useState, useCallback } from 'react';
 import { useAuthStore } from '../store/useAuthStore';
 import apiClient from '../api/client';
 import { Settings as SettingsIcon, Save, CheckCircle } from 'lucide-react';
 import { motion } from 'framer-motion';
+
+// Cursor-tracking glow card
+const GlowInput = ({ children, rgb = '148,163,184' }: {
+  children: React.ReactNode; rgb?: string;
+}) => {
+  const [hovered, setHovered] = useState(false);
+  const [pos, setPos] = useState({ x: 50, y: 50 });
+
+  const onMove = useCallback((e: React.MouseEvent<HTMLDivElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    setPos({
+      x: ((e.clientX - rect.left) / rect.width) * 100,
+      y: ((e.clientY - rect.top) / rect.height) * 100,
+    });
+  }, []);
+
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 10 }}
+      animate={{ opacity: 1, y: 0 }}
+      onMouseMove={onMove}
+      onMouseEnter={() => setHovered(true)}
+      onMouseLeave={() => setHovered(false)}
+      className="relative overflow-hidden rounded-2xl p-6"
+      style={{
+        background: hovered
+          ? `radial-gradient(600px circle at ${pos.x}% ${pos.y}%, rgba(${rgb},0.12), rgba(15,23,42,1) 50%)`
+          : '#0f172a',
+        border: hovered
+          ? `1px solid rgba(${rgb},0.35)`
+          : '1px solid rgb(30,41,59)',
+        boxShadow: hovered
+          ? `0 0 25px rgba(${rgb},0.1), 0 0 50px rgba(${rgb},0.04)`
+          : 'none',
+        transition: 'border-color 0.4s ease, box-shadow 0.4s ease',
+      }}
+    >
+      {children}
+    </motion.div>
+  );
+};
 
 export default function Settings() {
   const { user, updateUser } = useAuthStore();
@@ -46,6 +87,7 @@ export default function Settings() {
       color: 'text-yellow-400',
       bgColor: 'bg-yellow-500/10',
       icon: '⚡',
+      rgb: '245,158,11',
     },
     {
       label: 'Codeforces Username',
@@ -55,6 +97,7 @@ export default function Settings() {
       color: 'text-blue-400',
       bgColor: 'bg-blue-500/10',
       icon: '🏆',
+      rgb: '59,130,246',
     },
     {
       label: 'GitHub Username',
@@ -64,6 +107,7 @@ export default function Settings() {
       color: 'text-emerald-400',
       bgColor: 'bg-emerald-500/10',
       icon: '🐙',
+      rgb: '16,185,129',
     },
   ];
 
@@ -98,12 +142,7 @@ export default function Settings() {
 
       <form onSubmit={handleSave} className="space-y-6">
         {platforms.map((platform) => (
-          <motion.div
-            key={platform.label}
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="bg-slate-900 border border-slate-800 rounded-2xl p-6"
-          >
+          <GlowInput key={platform.label} rgb={platform.rgb}>
             <label className="flex items-center gap-3 text-sm font-medium text-slate-300 mb-3">
               <span className={`text-lg ${platform.bgColor} p-2 rounded-lg`}>
                 {platform.icon}
@@ -117,7 +156,7 @@ export default function Settings() {
               onChange={(e) => platform.setter(e.target.value)}
               placeholder={platform.placeholder}
             />
-          </motion.div>
+          </GlowInput>
         ))}
 
         <button

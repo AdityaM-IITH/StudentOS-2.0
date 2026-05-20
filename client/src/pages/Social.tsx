@@ -26,6 +26,49 @@ const AnimCard = ({ children, delay = 0, className = '' }: { children: React.Rea
   </motion.div>
 );
 
+// Cursor-tracking glow card
+const GlowSection = ({ children, delay = 0, className = '', rgb = '148,163,184' }: {
+  children: React.ReactNode; delay?: number; className?: string; rgb?: string;
+}) => {
+  const [hovered, setHovered] = useState(false);
+  const [pos, setPos] = useState({ x: 50, y: 50 });
+
+  const onMove = useCallback((e: React.MouseEvent<HTMLDivElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    setPos({
+      x: ((e.clientX - rect.left) / rect.width) * 100,
+      y: ((e.clientY - rect.top) / rect.height) * 100,
+    });
+  }, []);
+
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 30, scale: 0.97 }}
+      whileInView={{ opacity: 1, y: 0, scale: 1 }}
+      viewport={{ once: true, margin: '-50px' }}
+      transition={{ duration: 0.5, delay, ease: 'easeOut' }}
+      onMouseMove={onMove}
+      onMouseEnter={() => setHovered(true)}
+      onMouseLeave={() => setHovered(false)}
+      className={`relative overflow-hidden rounded-2xl p-6 ${className}`}
+      style={{
+        background: hovered
+          ? `radial-gradient(700px circle at ${pos.x}% ${pos.y}%, rgba(${rgb},0.12), rgba(15,23,42,1) 50%)`
+          : '#0f172a',
+        border: hovered
+          ? `1px solid rgba(${rgb},0.35)`
+          : '1px solid rgb(30,41,59)',
+        boxShadow: hovered
+          ? `0 0 25px rgba(${rgb},0.1), 0 0 50px rgba(${rgb},0.04)`
+          : 'none',
+        transition: 'border-color 0.4s ease, box-shadow 0.4s ease',
+      }}
+    >
+      {children}
+    </motion.div>
+  );
+};
+
 const rarityColors = {
   common: { bg: 'bg-slate-500/10', border: 'border-slate-500/30', text: 'text-slate-300', label: 'Common' },
   rare: { bg: 'bg-blue-500/10', border: 'border-blue-500/30', text: 'text-blue-400', label: 'Rare' },
@@ -256,7 +299,7 @@ export default function Social() {
       </motion.header>
 
       {/* ═══════════ Public Profile Link ═══════════ */}
-      <AnimCard className="mb-8 bg-gradient-to-r from-pink-500/10 via-rose-500/10 to-orange-500/10 border border-pink-500/20 rounded-2xl p-5">
+      <GlowSection className="mb-8" rgb="236,72,153">
         <div className="flex items-center justify-between flex-wrap gap-4">
           <div className="flex items-center gap-3">
             <Share2 className="w-5 h-5 text-pink-400" />
@@ -274,12 +317,12 @@ export default function Social() {
             </button>
           </div>
         </div>
-      </AnimCard>
+      </GlowSection>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
 
         {/* ═══════════ Friend Leaderboard ═══════════ */}
-        <AnimCard delay={0} className="bg-slate-900 border border-slate-800 rounded-2xl p-6">
+        <GlowSection delay={0} rgb="99,102,241">
           <div className="flex items-center gap-2 mb-4">
             <Crown className="w-5 h-5 text-yellow-400" />
             <h3 className="font-semibold text-white">Friend Leaderboard</h3>
@@ -429,10 +472,10 @@ export default function Social() {
               Add friends by their platform username to compare stats!
             </p>
           )}
-        </AnimCard>
+        </GlowSection>
 
         {/* ═══════════ Badges & Achievements ═══════════ */}
-        <AnimCard delay={0.1} className="lg:col-span-2 bg-slate-900 border border-slate-800 rounded-2xl p-6">
+        <GlowSection delay={0.1} className="lg:col-span-2" rgb="234,179,8">
           <div className="flex items-center justify-between mb-4">
             <div className="flex items-center gap-2">
               <Award className="w-5 h-5 text-yellow-400" />
@@ -465,7 +508,7 @@ export default function Social() {
               ))}
             </div>
           ) : null}
-        </AnimCard>
+        </GlowSection>
       </div>
     </div>
   );

@@ -205,18 +205,22 @@ export const getLeaderboard = async (req: Request, res: Response) => {
             })
         );
 
-        // Sort based on platform filter
+        // Filter & sort based on platform
+        let filtered = leaderboard;
         if (platform === 'leetcode') {
-            leaderboard.sort((a, b) => b.lcSolved - a.lcSolved);
+            filtered = leaderboard.filter(u => u.leetcodeUsername);
+            filtered.sort((a, b) => b.lcSolved - a.lcSolved);
         } else if (platform === 'codeforces') {
-            leaderboard.sort((a, b) => b.cfMaxRating - a.cfMaxRating);
+            filtered = leaderboard.filter(u => u.codeforcesUsername);
+            filtered.sort((a, b) => b.cfMaxRating - a.cfMaxRating);
         } else if (platform === 'github') {
-            leaderboard.sort((a, b) => b.ghStars - a.ghStars);
+            filtered = leaderboard.filter(u => u.githubUsername);
+            filtered.sort((a, b) => b.ghStars - a.ghStars);
         } else {
-            leaderboard.sort((a, b) => b.totalSolved - a.totalSolved);
+            filtered.sort((a, b) => b.totalSolved - a.totalSolved);
         }
 
-        return res.status(200).json({ data: leaderboard });
+        return res.status(200).json({ data: filtered });
     } catch (error) {
         console.error('Leaderboard error:', error);
         res.status(500).json({ message: 'Server error' });

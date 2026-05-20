@@ -157,12 +157,12 @@ export default function Analytics() {
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
             transition={{ delay: 0.4 }}
-            className="flex gap-6 mt-4"
+            className="grid grid-cols-1 md:grid-cols-2 gap-6 mt-4"
           >
             {d.weeklyTarget.weakAreas?.length > 0 && (
-              <div>
-                <p className="text-xs text-red-400 mb-1">⚠️ Weak Areas</p>
-                <div className="flex flex-wrap gap-1">
+              <div className="bg-slate-950/40 rounded-xl p-4">
+                <p className="text-xs text-red-400 mb-2">⚠️ Weak Areas</p>
+                <div className="flex flex-wrap gap-2">
                   {d.weeklyTarget.weakAreas.map((a: string, i: number) => (
                     <motion.span
                       key={a}
@@ -170,7 +170,7 @@ export default function Analytics() {
                       whileInView={{ opacity: 1, x: 0 }}
                       viewport={{ once: true }}
                       transition={{ delay: 0.5 + i * 0.1 }}
-                      className="bg-red-500/10 text-red-400 px-2 py-0.5 rounded text-xs"
+                      className="bg-red-500/10 text-red-400 px-3 py-1 rounded-full text-xs"
                     >
                       {a}
                     </motion.span>
@@ -179,9 +179,9 @@ export default function Analytics() {
               </div>
             )}
             {d.weeklyTarget.strongAreas?.length > 0 && (
-              <div>
-                <p className="text-xs text-emerald-400 mb-1">💪 Strong Areas</p>
-                <div className="flex flex-wrap gap-1">
+              <div className="bg-slate-950/40 rounded-xl p-4">
+                <p className="text-xs text-emerald-400 mb-2">💪 Strong Areas</p>
+                <div className="flex flex-wrap gap-2">
                   {d.weeklyTarget.strongAreas.map((a: string, i: number) => (
                     <motion.span
                       key={a}
@@ -189,7 +189,7 @@ export default function Analytics() {
                       whileInView={{ opacity: 1, x: 0 }}
                       viewport={{ once: true }}
                       transition={{ delay: 0.5 + i * 0.1 }}
-                      className="bg-emerald-500/10 text-emerald-400 px-2 py-0.5 rounded text-xs"
+                      className="bg-emerald-500/10 text-emerald-400 px-3 py-1 rounded-full text-xs"
                     >
                       {a}
                     </motion.span>
@@ -335,7 +335,10 @@ export default function Analytics() {
         )}
 
         {/* ═══════════════ Rating Prediction ═══════════════ */}
-        <AnimCard delay={0.15} className="bg-slate-900 border border-slate-800 rounded-2xl p-6">
+        <AnimCard delay={0.15} className={`bg-slate-900 border border-slate-800 rounded-2xl p-6 ${
+          // Span full width when only one platform prediction is showing
+          (!d.ratingPrediction?.codeforces?.prediction || !d.ratingPrediction?.leetcode?.prediction) ? 'lg:col-span-2' : ''
+        }`}>
           <div className="flex items-center gap-2 mb-4">
             <TrendingUp className="w-5 h-5 text-emerald-400" />
             <h4 className="font-semibold text-white">Rating Prediction</h4>

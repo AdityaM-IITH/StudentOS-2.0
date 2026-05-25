@@ -90,10 +90,13 @@ const renderMessage = (text: string) => {
 };
 
 export default function AIChat() {
-  const [messages, setMessages] = useState<Message[]>([]);
+  const [activeMode, setActiveMode] = useState<Mode>('recommend');
+  const [messages, setMessages] = useState<Message[]>(() => {
+    const saved = localStorage.getItem(`chat_history_${activeMode || 'recommend'}`);
+    return saved ? JSON.parse(saved) : [];
+  });
   const [input, setInput] = useState('');
   const [isTyping, setIsTyping] = useState(false);
-  const [activeMode, setActiveMode] = useState<Mode>('recommend');
   const [userScrolledUp, setUserScrolledUp] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
@@ -111,6 +114,14 @@ export default function AIChat() {
       scrollToBottom();
     }
   }, [messages, isTyping]);
+
+  useEffect(() => {
+    if (messages.length > 0) {
+      localStorage.setItem(`chat_history_${activeMode}`, JSON.stringify(messages));
+    } else {
+      localStorage.removeItem(`chat_history_${activeMode}`);
+    }
+  }, [messages, activeMode]);
 
   const handleChatScroll = () => {
     const el = chatContainerRef.current;
@@ -220,8 +231,14 @@ export default function AIChat() {
 
   const switchMode = (mode: Mode) => {
     setActiveMode(mode);
-    setMessages([]);
+    const saved = localStorage.getItem(`chat_history_${mode}`);
+    setMessages(saved ? JSON.parse(saved) : []);
     setInput('');
+  };
+
+  const handleReset = () => {
+    setMessages([]);
+    localStorage.removeItem(`chat_history_${activeMode}`);
   };
 
   return (
@@ -369,7 +386,7 @@ export default function AIChat() {
           {messages.length > 0 && (
             <div className="flex justify-end mb-2">
               <button
-                onClick={() => setMessages([])}
+                onClick={handleReset}
                 className="flex items-center gap-1 text-xs text-slate-500 hover:text-slate-300 transition-colors"
               >
                 <RotateCcw className="w-3 h-3" />

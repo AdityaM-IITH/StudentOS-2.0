@@ -120,6 +120,33 @@ export const updateProfile = async (req: AuthRequest, res: Response) => {
         }
         const { leetcodeUsername, codeforcesUsername, githubUsername } = parsed.data;
 
+        if (leetcodeUsername) {
+            const lcRes = await fetch('https://leetcode.com/graphql', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ query: `query { matchedUser(username: "${leetcodeUsername}") { username } }` })
+            });
+            const lcData = await lcRes.json();
+            if (!lcData?.data?.matchedUser) {
+                return res.status(400).json({ message: `LeetCode user '${leetcodeUsername}' does not exist.` });
+            }
+        }
+
+        if (codeforcesUsername) {
+            const cfRes = await fetch(`https://codeforces.com/api/user.info?handles=${codeforcesUsername}`);
+            const cfData = await cfRes.json();
+            if (cfData.status !== 'OK') {
+                return res.status(400).json({ message: `Codeforces user '${codeforcesUsername}' does not exist.` });
+            }
+        }
+
+        if (githubUsername) {
+            const ghRes = await fetch(`https://api.github.com/users/${githubUsername}`);
+            if (!ghRes.ok) {
+                return res.status(400).json({ message: `GitHub user '${githubUsername}' does not exist.` });
+            }
+        }
+
         const user = await User.findByIdAndUpdate(
             userId,
             {

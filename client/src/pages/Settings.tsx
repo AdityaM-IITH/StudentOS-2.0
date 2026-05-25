@@ -61,6 +61,20 @@ export default function Settings() {
     setError('');
     setSaved(false);
 
+    const ghRegex = /^[a-zA-Z0-9](?:[a-zA-Z0-9]|-(?=[a-zA-Z0-9])){0,38}$/;
+    if (github && !ghRegex.test(github)) {
+      setError('Please enter a valid GitHub username');
+      setLoading(false);
+      return;
+    }
+    
+    const cfRegex = /^[a-zA-Z0-9_-]{3,24}$/;
+    if (codeforces && !cfRegex.test(codeforces)) {
+      setError('Please enter a valid Codeforces username');
+      setLoading(false);
+      return;
+    }
+
     try {
       const response = await apiClient.put('/auth/profile', {
         leetcodeUsername: leetcode,
